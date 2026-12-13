@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Französisch">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Französisch-Sprint (Offline)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --accent: #38bdf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container { width: 100%; max-width: 540px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab {
+    flex: 1;
+    padding: 12px;
+    background: var(--card);
+    border: none;
+    color: var(--text);
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tab.active { background: var(--accent); color: #0f172a; }
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    margin-bottom: 16px;
+  }
+  .header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .badge { padding: 4px 10px; border-radius: 99px; font-weight: bold; font-size: 12px; }
+  .lvl-1 { background: #166534; color: #bbf7d0; }
+  .lvl-2 { background: #854d0e; color: #fef08a; }
+  .lvl-3 { background: #991b1b; color: #fecaca; }
+  .question {
+    font-size: 28px;
+    font-weight: 700;
+    text-align: center;
+    margin: 20px 0;
+    letter-spacing: 0.5px;
+    white-space: pre-line;
+    line-height: 1.35;
+  }
+  .input-box {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 26px;
+    padding: 12px;
+    text-align: center;
+    border-radius: 12px;
+    border: 2px solid #334155;
+    background: #0f172a;
+    color: white;
+    margin-bottom: 12px;
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .key {
+    padding: 14px;
+    font-size: 20px;
+    font-weight: 600;
+    border-radius: 10px;
+    border: none;
+    background: #334155;
+    color: white;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .key:active { background: #475569; }
+  .feedback {
+    padding: 16px;
+    border-radius: 12px;
+    margin-top: 12px;
+    white-space: pre-line;
+    line-height: 1.5;
+  }
+  .fb-ok { background: rgba(34, 197, 94, 0.2); border: 1px solid var(--green); }
+  .fb-err { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--red); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 6px; text-align: center; border-bottom: 1px solid #334155; }
+  th { color: var(--muted); }
+  .progress-bar { height: 8px; background: #334155; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.3s; }
+  .dash-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn-sec {
+    flex: 1;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #475569;
+    background: #0f172a;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>
+<style>
+  .question { font-size: 22px; }
+  .chars { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .chr { flex: 1 0 12%; padding: 12px 0; font-size: 20px; border: none; border-radius: 10px; background: #334155; color: #fff; touch-action: manipulation; cursor: pointer; }
+  .chr:active { background: #475569; }
+  .input-box { margin-bottom: 8px; font-size: 22px; }
+  .small-in { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; margin-bottom: 8px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #fff; font-family: inherit; }
+  .item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #334155; font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="tabs">
+    <button type="button" class="tab active" onclick="switchTab('train', this)">⚡ Training</button>
+    <button type="button" class="tab" onclick="switchTab('dash', this)">📊 Dashboard</button>
+    <button type="button" class="tab" onclick="switchTab('custom', this)">➕ Eigene</button>
+  </div>
+
+  <div id="view-train">
+    <div class="card">
+      <div class="header-row">
+        <span>Heute: <strong id="today-mins">0.0</strong> / 15 Min</span>
+        <span>⏱ <strong id="timer">0.0</strong>s</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="goal-bar"></div></div>
+    </div>
+    <div class="card">
+      <div class="header-row">
+        <span id="topic-label">Lade...</span>
+        <span id="level-badge" class="badge lvl-1">Stufe 1: Leicht</span>
+      </div>
+      <div class="question" id="question">...</div>
+      <input type="text" id="answer-input" class="input-box" placeholder="Antwort" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <input type="text" id="answer-input2" class="input-box" placeholder="2. Lücke" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" style="display:none">
+      <div class="chars" id="chars"></div>
+      <div class="chars" id="chars-de" style="display:none"></div>
+      <button type="button" class="key" id="submit-btn" style="width:100%;background:var(--green);color:#0f172a" onclick="checkAnswer()">Prüfen ✓</button>
+      <div id="feedback-area"></div>
+    </div>
+  </div>
+
+  <div id="view-dash" style="display:none">
+    <div class="card">
+      <h3 style="margin-top:0">Übungs-Fortschritt (letzte 14 Tage)</h3>
+      <table>
+        <thead>
+          <tr><th>Datum</th><th>Min</th><th>🟢</th><th>🟡</th><th>🔴</th><th>Ø Zeit</th></tr>
+        </thead>
+        <tbody id="stats-body"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">Kategorien (Häufigkeit, Tempo & Fehler)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:left">Kategorie</th>
+            <th>Anzahl</th>
+            <th>Ø Zeit</th>
+            <th>Falsch</th>
+          </tr>
+        </thead>
+        <tbody id="cat-stats-body"></tbody>
+      </table>
+      <div class="dash-actions">
+        <button type="button" class="btn-sec" onclick="exportLogs()">⬇ Daten exportieren</button>
+        <button type="button" class="btn-sec" onclick="resetLogs()">🗑 Verlauf löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-custom" style="display:none">
+    <div class="card">
+      <h3 style="margin-top:0">Eigene Vokabeln &amp; Sätze</h3>
+      <p style="color:#94a3b8;font-size:13px;line-height:1.5;margin-top:0">Die Einträge erscheinen im Training als Übersetzung Französisch → Deutsch. Mehrere richtige deutsche Lösungen mit <strong>|</strong> trennen.</p>
+      <input type="text" id="c-fr" class="small-in" placeholder="Französisch, z. B. le chien" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <input type="text" id="c-de" class="small-in" placeholder="Deutsch, z. B. der Hund" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="button" class="key" style="width:100%;background:var(--accent);color:#0f172a;font-size:16px" onclick="addCustom()">Hinzufügen</button>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Per JSON (Import / Export)</h3>
+      <textarea id="c-json" class="small-in" rows="5" placeholder='[{"fr":"le chien","de":"der Hund"}]'></textarea>
+      <div class="dash-actions">
+        <button type="button" class="btn-sec" onclick="importCustom()">⬆ Importieren</button>
+        <button type="button" class="btn-sec" onclick="showCustom()">⬇ Liste als JSON</button>
+      </div>
+      <div id="c-msg" style="color:#94a3b8;font-size:13px;margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Meine Einträge (<span id="c-count">0</span>)</h3>
+      <div id="c-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var STORAGE_KEY = 'franz_sprint_logs_v1';
+  var CUSTOM_KEY = 'franz_sprint_custom_v1';
+  var PRON = ['je', 'tu', 'il', 'nous', 'vous', 'ils'];
+  var TN = { pr: 'Présent', im: 'Imparfait', fu: 'Futur simple', co: 'Conditionnel présent' };
+  var TOPIC = { pr: 'Présent', im: 'Imparfait', fu: 'Futur simple', co: 'Conditionnel' };
+
+  // Verb-Tabelle: Infinitiv;Deutsch;Présent (je tu il nous vous ils; | = Alternativen);Imparfait-Stamm (a/b: vor -ais bzw. -ions);Futur-Stamm;Typ (b=Basis, s=Stammänderung, i=unregelmäßig)
+  var RAW = [
+    'chercher;suchen;cherche cherches cherche cherchons cherchez cherchent;cherch;chercher;b',
+    'écouter;zuhören;écoute écoutes écoute écoutons écoutez écoutent;écout;écouter;b',
+    'répondre;antworten;réponds réponds répond répondons répondez répondent;répond;répondr;b',
+    'attendre;warten;attends attends attend attendons attendez attendent;attend;attendr;b',
+    'crier;schreien;crie cries crie crions criez crient;cri;crier;b',
+    'choisir;wählen;choisis choisis choisit choisissons choisissez choisissent;choisiss;choisir;b',
+    'partir;abfahren;pars pars part partons partez partent;part;partir;b',
+    'sortir;ausgehen;sors sors sort sortons sortez sortent;sort;sortir;b',
+    'avoir;haben;ai as a avons avez ont;av;aur;b',
+    'être;sein;suis es est sommes êtes sont;ét;ser;b',
+    'aller;gehen;vais vas va allons allez vont;all;ir;b',
+    'dire;sagen;dis dis dit disons dites disent;dis;dir;b',
+    'faire;machen;fais fais fait faisons faites font;fais;fer;b',
+    'acheter;kaufen;achète achètes achète achetons achetez achètent;achet;achèter;s',
+    'préférer;vorziehen;préfère préfères préfère préférons préférez préfèrent;préfér;préférer;s',
+    'appeler;rufen;appelle appelles appelle appelons appelez appellent;appel;appeller;s',
+    'jeter;werfen;jette jettes jette jetons jetez jettent;jet;jetter;s',
+    'commencer;anfangen;commence commences commence commençons commencez commencent;commenç/commenc;commencer;s',
+    'manger;essen;mange manges mange mangeons mangez mangent;mange/mang;manger;s',
+    'payer;bezahlen;paie|paye paies|payes paie|paye payons payez paient|payent;pay;paier|payer;s',
+    'envoyer;schicken;envoie envoies envoie envoyons envoyez envoient;envoy;enverr;s',
+    'courir;laufen;cours cours court courons courez courent;cour;courr;i',
+    'connaître;kennen;connais connais connaît connaissons connaissez connaissent;connaiss;connaîtr;i',
+    'construire;bauen;construis construis construit construisons construisez construisent;construis;construir;i',
+    'écrire;schreiben;écris écris écrit écrivons écrivez écrivent;écriv;écrir;i',
+    'devoir;müssen;dois dois doit devons devez doivent;dev;devr;i',
+    'croire;glauben;crois crois croit croyons croyez croient;croy;croir;i',
+    'mettre;legen;mets mets met mettons mettez mettent;mett;mettr;i',
+    'obtenir;erhalten;obtiens obtiens obtient obtenons obtenez obtiennent;obten;obtiendr;i',
+    'ouvrir;öffnen;ouvre ouvres ouvre ouvrons ouvrez ouvrent;ouvr;ouvrir;i',
+    'prendre;nehmen;prends prends prend prenons prenez prennent;pren;prendr;i',
+    'recevoir;bekommen;reçois reçois reçoit recevons recevez reçoivent;recev;recevr;i',
+    'savoir;wissen;sais sais sait savons savez savent;sav;saur;i',
+    'suivre;folgen;suis suis suit suivons suivez suivent;suiv;suivr;i',
+    'venir;kommen;viens viens vient venons venez viennent;ven;viendr;i',
+    'vivre;leben;vis vis vit vivons vivez vivent;viv;vivr;i',
+    'voir;sehen;vois vois voit voyons voyez voient;voy;verr;i',
+    'pouvoir;können;peux peux peut pouvons pouvez peuvent;pouv;pourr;i',
+    'vouloir;wollen;veux veux veut voulons voulez veulent;voul;voudr;i'
+  ];
+  var VERBS = {}, NAMES = [];
+  RAW.forEach(function (l) {
+    var p = l.split(';'), im = p[3].split('/');
+    VERBS[p[0]] = { de: p[1], pr: p[2].split(' '), ima: im[0], imb: im[1] || im[0], fu: p[4].split('|'), tag: p[5] };
+    NAMES.push(p[0]);
+  });
+  var ENDIM = ['ais', 'ais', 'ait', 'ions', 'iez', 'aient'];
+  var ENDFU = ['ai', 'as', 'a', 'ons', 'ez', 'ont'];
+
+  var RULE = {
+    pr: 'Présent: Stamm + Endung (-er: -e, -es, -e, -ons, -ez, -ent). Unregelmäßige Verben: Formen lernen.',
+    im: 'Imparfait: Stamm der nous-Form (ohne -ons) + -ais, -ais, -ait, -ions, -iez, -aient. Ausnahme: être → ét-.',
+    fu: 'Futur simple: Futurstamm (meist Infinitiv, bei -re ohne -e) + -ai, -as, -a, -ons, -ez, -ont. Besondere Stämme: aller → ir-, avoir → aur-, être → ser-, faire → fer-, voir → verr-, envoyer → enverr-, pouvoir → pourr-, vouloir → voudr-, savoir → saur-, devoir → devr-, courir → courr-, venir → viendr-.',
+    co: 'Conditionnel présent: Futurstamm + Imparfait-Endungen (-ais, -ais, -ait, -ions, -iez, -aient).',
+    si1: 'Si-Satz Typ 1 (möglich): si + Présent → Futur simple. Nach si steht nie das Futur!',
+    si2: 'Si-Satz Typ 2 (unwahrscheinlich/irreal): si + Imparfait → Conditionnel présent. Nach si steht nie das Conditionnel!'
+  };
+  var NOTE = {
+    acheter: "e → è vor stummer Endung (j'achète, ils achètent); nous/vous: achetons, achetez.",
+    préférer: 'é → è vor stummer Endung (je préfère, ils préfèrent); nous/vous behalten é; im Futur bleibt é (préférerai).',
+    appeler: "-eler: l wird verdoppelt vor stummer Endung (j'appelle, ils appellent), nicht bei nous/vous; Futur: appellerai.",
+    jeter: '-eter: t wird verdoppelt vor stummer Endung (je jette, ils jettent), nicht bei nous/vous; Futur: jetterai.',
+    commencer: '-cer: c → ç vor a/o (nous commençons, je commençais); vor i bleibt c (nous commencions).',
+    manger: '-ger: ein e vor a/o (nous mangeons, je mangeais); vor i nicht (nous mangions).',
+    payer: '-yer: y → i vor stummer Endung (je paie), y ist auch erlaubt (je paye). Futur: paierai/payerai.',
+    envoyer: "-yer: y → i vor stummer Endung (j'envoie). Futur unregelmäßig: j'enverrai.",
+    être: 'Imparfait-Stamm ét- (j\'étais), Futurstamm ser-.',
+    aller: 'Futurstamm ir- (j\'irai).',
+    avoir: 'Futurstamm aur- (j\'aurai).'
+  };
+
+  var BANK = [
+    ['avoir', 'le temps', 'aller', 'au cinéma'],
+    ['avoir', 'faim', 'choisir', 'une pizza'],
+    ['avoir', "beaucoup d'argent", 'acheter', 'une grande maison'],
+    ['avoir', 'mal à la tête', 'prendre', 'un médicament'],
+    ['pouvoir', 'venir', 'sortir', 'avec nous'],
+    ['savoir', 'la réponse', 'dire', 'la vérité'],
+    ['recevoir', "de l'argent", 'envoyer', 'un cadeau'],
+    ['faire', 'beau', 'partir', 'à la plage', 2],
+    ['vouloir', 'voyager', 'prendre', 'le train'],
+    ['avoir', 'un chien', 'sortir', 'tous les jours'],
+    ['obtenir', 'une bonne note', 'envoyer', 'un message'],
+    ['voir', 'le film', 'écrire', 'un petit texte'],
+    ['avoir', 'des amis', 'manger', 'ensemble'],
+    ['devoir', 'partir', 'courir', 'vers la gare'],
+    ['vivre', 'à Paris', 'écrire', 'un livre']
+  ];
+
+  // Übersetzungen FR→DE: [Französisch-Schablone {Person Verb Zeit}, Deutsch (Varianten {a/b/c}, Alternativen mit |), Regel]
+  var TR = [
+    ["Si {0 avoir pr} le temps, {0 aller fu} au cinéma.", "{Wenn/Falls} ich Zeit habe, {werde ich ins Kino gehen/gehe ich ins Kino}.", 'si1'],
+    ["Si {1 savoir pr} la réponse, {1 dire fu} la vérité.", "{Wenn/Falls} du die Antwort weißt, {wirst du die Wahrheit sagen/sagst du die Wahrheit}.", 'si1'],
+    ["Si {3 partir pr} tôt, {3 être fu} à l'heure.", "{Wenn/Falls} wir früh {losfahren/abfahren/aufbrechen/losgehen/abreisen/wegfahren}, {werden wir pünktlich sein/sind wir pünktlich/werden wir rechtzeitig sein/sind wir rechtzeitig}.", 'si1'],
+    ["Si {2 recevoir pr} l'argent, {2 acheter fu} une voiture.", "{Wenn/Falls} er das Geld {bekommt/erhält}, {wird er ein Auto kaufen/kauft er ein Auto/wird er einen Wagen kaufen/kauft er einen Wagen}.", 'si1'],
+    ["Si {4 écrire pr} une lettre, {0 répondre fu}.", "{Wenn/Falls} {ihr einen Brief schreibt/Sie einen Brief schreiben}, {werde ich antworten/antworte ich}.", 'si1'],
+    ["Si {2 faire pr} beau, {3 sortir fu}.", "{Wenn/Falls} {schönes Wetter ist/das Wetter schön ist/es schön ist}, {werden wir ausgehen/gehen wir aus/gehen wir raus/gehen wir nach draußen}.", 'si1'],
+    ["Si {0 avoir im} le temps, {0 écrire co} une lettre.", "{Wenn/Falls} ich Zeit hätte, {würde ich einen Brief schreiben/schriebe ich einen Brief}.", 'si2'],
+    ["Si {3 être im} riches, {3 acheter co} une maison.", "{Wenn/Falls} wir reich wären, {würden wir ein Haus kaufen/kauften wir ein Haus}.", 'si2'],
+    ["Si {4 avoir im} faim, {4 choisir co} une pizza.", "{Wenn/Falls} {ihr Hunger hättet, würdet ihr/Sie Hunger hätten, würden Sie} eine Pizza {wählen/auswählen/aussuchen}.", 'si2'],
+    ["Si {5 avoir im} la clé, {5 ouvrir co} la porte.", "{Wenn/Falls} sie den Schlüssel hätten, würden sie die {Tür/Türe} öffnen.", 'si2'],
+    ["Si {2 être im} fort, {2 courir co} plus vite.", "{Wenn/Falls} er stark wäre, würde er {schneller laufen/schneller rennen}.", 'si2'],
+    ["Autrefois, {0 écrire im} une lettre chaque jour.", "{Früher/Einst} schrieb ich {jeden Tag/täglich} einen Brief.", 'im'],
+    ["Quand {3 être im} petits, {3 vivre im} à Paris.", "{Als/Wenn} wir klein waren, {lebten wir in Paris/wohnten wir in Paris}.", 'im'],
+    ["{3 envoyer pr} un colis et {3 attendre pr} la réponse.", "Wir {schicken/senden} ein Paket und warten auf die Antwort.", 'pr'],
+    ["{1 devoir pr} dire la vérité.", "Du musst die Wahrheit sagen.", 'pr'],
+    ["Demain, {1 recevoir fu} un colis.", "Morgen {wirst du ein Paket bekommen/bekommst du ein Paket/wirst du ein Paket erhalten/erhältst du ein Paket}.", 'fu'],
+    ["En été, {3 aller fu} à Paris et {3 voir fu} la ville.", "Im Sommer werden wir nach Paris {fahren/reisen/gehen} und die Stadt {sehen/besichtigen}.|Im Sommer {fahren/reisen/gehen} wir nach Paris und {sehen/besichtigen} die Stadt.", 'fu'],
+    ["{3 vouloir co} aller à Paris.", "Wir {möchten/würden} {gern/gerne/} nach Paris {fahren/gehen/reisen}.", 'co']
+  ];
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function vowel(s) { return /^[aeiouhéèêàâîïôûœ]/i.test(s); }
+  function pron(p) { return p === 2 ? pick(['il', 'elle']) : (p === 5 ? pick(['ils', 'elles']) : PRON[p]); }
+  function byTag(t) { return NAMES.filter(function (n) { return VERBS[n].tag === t; }); }
+
+  // Konjugations-Engine: alle erlaubten Formen (ohne Subjekt)
+  function forms(v, p, t) {
+    var o = VERBS[v];
+    if (t === 'pr') return o.pr[p].split('|');
+    if (t === 'im') return [(p === 3 || p === 4 ? o.imb : o.ima) + ENDIM[p]];
+    return o.fu.map(function (s) { return s + (t === 'fu' ? ENDFU[p] : ENDIM[p]); });
+  }
+
+  // Subjekt-Präfix mit Elision (j', s'il)
+  function lead(pn, f, si) {
+    var s = pn === 'je' ? (vowel(f) ? "j'" : 'je ') : pn + ' ';
+    if (si && (pn === 'il' || pn === 'ils')) return "s'" + s;
+    return si ? 'si ' + s : s;
+  }
+
+  function explain(v, t) {
+    var list = PRON.map(function (pn, i) { var f = forms(v, i, t)[0]; return lead(pn, f, false) + f; }).join(' · ');
+    return '📘 ' + v + ' (' + VERBS[v].de + ') – ' + TN[t] + ':\n' + list + '\n' + RULE[t] + (NOTE[v] ? '\n⚠ ' + NOTE[v] : '');
+  }
+
+  function fix(s) {
+    s = s.replace(/\bSi il/g, "S'il").replace(/\bsi il/g, "s'il");
+    return cap(s);
+  }
+
+  function expandTpl(tpl) {
+    var re = /\{(\d) ([^ }]+) (\w+)\}/;
+    var res = [tpl], more = true;
+    while (more) {
+      more = false;
+      var next = [];
+      res.forEach(function (s) {
+        var mm = re.exec(s);
+        if (!mm) { next.push(s); return; }
+        more = true;
+        var p = +mm[1];
+        forms(mm[2], p, mm[3]).forEach(function (f) { next.push(s.replace(mm[0], lead(PRON[p], f, false) + f)); });
+      });
+      res = next;
+    }
+    return res.map(fix);
+  }
+
+  // Aufgaben
+  function formTask(v, t, tgt) {
+    var p = rnd(6), pn = pron(p), f = forms(v, p, t);
+    return {
+      topic: TOPIC[t], fields: 1, target_sec: tgt, answers: [f],
+      question: TN[t] + '\n' + lead(pn, f[0], false) + '___  (' + v + ' – ' + VERBS[v].de + ')',
+      solution: lead(pn, f[0], false) + f[0], steps: explain(v, t)
+    };
+  }
+
+  function siTask(type) {
+    var b = pick(BANK), p1 = b[4] !== undefined ? b[4] : rnd(6), p2 = rnd(6);
+    var t1 = type === 1 ? 'pr' : 'im', t2 = type === 1 ? 'fu' : 'co';
+    var f1 = forms(b[0], p1, t1), f2 = forms(b[2], p2, t2);
+    var pn1 = b[4] !== undefined ? 'il' : pron(p1), pn2 = pron(p2);
+    var q = cap(lead(pn1, f1[0], true) + '___ (' + b[0] + ') ' + b[1] + ', ' + lead(pn2, f2[0], false) + '___ (' + b[2] + ') ' + b[3] + '.');
+    var sol = cap(lead(pn1, f1[0], true) + f1[0] + ' ' + b[1] + ', ' + lead(pn2, f2[0], false) + f2[0] + ' ' + b[3] + '.');
+    return {
+      topic: 'Si-Sätze', fields: 2, target_sec: 40, answers: [f1, f2],
+      question: 'Si-Satz Typ ' + type + '\n' + q,
+      solution: sol,
+      steps: RULE['si' + type] + '\n' + explain(b[0], t1) + '\n' + explain(b[2], t2)
+    };
+  }
+
+  function expandDe(str) {
+    var out = [];
+    str.split('|').forEach(function (s0) {
+      var res = [s0], more = true;
+      while (more) {
+        more = false;
+        var nx = [];
+        res.forEach(function (x) {
+          var m = /\{([^{}]*)\}/.exec(x);
+          if (!m) { nx.push(x); return; }
+          more = true;
+          m[1].split('/').forEach(function (o) { nx.push(x.replace(m[0], o)); });
+        });
+        res = nx;
+      }
+      out = out.concat(res);
+    });
+    return out;
+  }
+
+  function trTask() {
+    var it = pick(TR), fr = expandTpl(it[0])[0], ans = expandDe(it[1]), used = [], seen = {};
+    it[0].replace(/\{(\d) ([^ }]+) (\w+)\}/g, function (mm, p, v, t) {
+      if (!seen[v + t]) { seen[v + t] = 1; used.push(explain(v, t)); }
+      return mm;
+    });
+    return {
+      topic: 'Übersetzung FR→DE', fields: 1, de: true, target_sec: 50, answers: [ans],
+      question: 'Übersetze ins Deutsche:\n' + fr, solution: ans[0],
+      steps: 'Zeitformen im französischen Satz:\n' + RULE[it[2]] + '\n' + used.join('\n')
+    };
+  }
+
+  function customTask(list) {
+    var it = pick(list), ans = expandDe(it.de);
+    return {
+      topic: 'Übersetzung FR→DE', fields: 1, de: true, target_sec: 30, answers: [ans],
+      question: 'Übersetze ins Deutsche:\n' + it.fr, solution: ans[0],
+      steps: 'Eigener Eintrag – achte auf die Schreibweise.'
+    };
+  }
+
+  function generateTask(lvl) {
+    var cu = getCustom();
+    if (cu.length && Math.random() < 0.2) return customTask(cu);
+    var r = Math.random();
+    if (lvl === 1) return formTask(pick(byTag('b')), pick(['pr', 'im']), 10);
+    if (lvl === 2) {
+      if (r < 0.3) return formTask(pick(byTag('s')), pick(['pr', 'pr', 'im', 'fu', 'co']), 15);
+      if (r < 0.65) return formTask(pick(NAMES), pick(['fu', 'co']), 15);
+      return siTask(1);
+    }
+    if (r < 0.4) return siTask(pick([1, 2]));
+    if (r < 0.85) return trTask();
+    return formTask(pick(byTag('i')), pick(['pr', 'im', 'fu', 'co']), 12);
+  }
+
+  // Auswertung: Groß-/Kleinschreibung, Satzzeichen und Apostroph-Leerzeichen sind tolerant, Akzente exakt
+  function norm(s) {
+    return s.toLowerCase().replace(/[’`´‘]/g, "'").replace(/\s*'\s*/g, "'").replace(/[.,;!?]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function ok(user, alts) {
+    var u = norm(user), u2 = u.replace(/^(je |j'|tu |il |elle |nous |vous |ils |elles )/, '');
+    return alts.some(function (a) { var n = norm(a); return u === n || u2 === n; });
+  }
+
+  function normDe(s) {
+    return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/\bin das\b/g, 'ins').replace(/[’'`´‘.,;!?]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function okDe(user, alts) {
+    var u = normDe(user);
+    return alts.some(function (a) { return normDe(a) === u; });
+  }
+
+  // Eigene Einträge
+  function getCustom() {
+    try {
+      var a = JSON.parse(localStorage.getItem(CUSTOM_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(function (x) { return x && x.de && x.fr; }) : [];
+    } catch (e) { return []; }
+  }
+  function setCustom(a) { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(a)); } catch (e) {} }
+  function cmsg(t) { document.getElementById('c-msg').innerText = t; }
+
+  function renderCustom() {
+    var a = getCustom(), h = '';
+    for (var i = 0; i < a.length; i++) {
+      h += '<div class="item"><span>' + esc(a[i].fr) + ' → ' + esc(a[i].de) + '</span>' +
+        '<button type="button" class="btn-sec" style="flex:none;padding:6px 10px" onclick="delCustom(' + i + ')">✕</button></div>';
+    }
+    document.getElementById('c-list').innerHTML = h || '<span style="color:#94a3b8;font-size:14px">Noch keine eigenen Einträge</span>';
+    document.getElementById('c-count').innerText = a.length;
+  }
+  window.addCustom = function () {
+    var de = document.getElementById('c-de'), fr = document.getElementById('c-fr');
+    if (!de.value.trim() || !fr.value.trim()) { cmsg('Bitte Deutsch und Französisch ausfüllen.'); return; }
+    var a = getCustom(); a.push({ de: de.value.trim(), fr: fr.value.trim() });
+    setCustom(a); de.value = ''; fr.value = ''; cmsg('Hinzugefügt ✓'); renderCustom();
+  };
+  window.importCustom = function () {
+    var ta = document.getElementById('c-json');
+    try {
+      var a = JSON.parse(ta.value);
+      if (!Array.isArray(a)) throw new Error('x');
+      var n = a.filter(function (x) { return x && x.de && x.fr; }).map(function (x) { return { de: String(x.de), fr: String(x.fr) }; });
+      setCustom(getCustom().concat(n)); ta.value = ''; cmsg(n.length + ' Einträge importiert ✓'); renderCustom();
+    } catch (e) { cmsg('Kein gültiges JSON. Format: [{"fr":"…","de":"…"}]'); }
+  };
+  window.showCustom = function () { document.getElementById('c-json').value = JSON.stringify(getCustom(), null, 2); };
+  window.delCustom = function (i) { var a = getCustom(); a.splice(i, 1); setCustom(a); renderCustom(); };
+
+  // Lokale Speicherung über localStorage
+  function getLogs() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveLog(entry) {
+    var logs = getLogs();
+    logs.push(entry);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+    } catch (e) {}
+  }
+
+  function computeStats() {
+    var logs = getLogs();
+    var byDate = {};
+    var byCat = {};
+
+    for (var i = 0; i < logs.length; i++) {
+      var item = logs[i];
+      var d = item.date;
+      if (!byDate[d]) {
+        byDate[d] = { date: d, secSum: 0, count: 0, easy: 0, med: 0, hard: 0 };
+      }
+      byDate[d].secSum += Number(item.duration_sec) || 0;
+      byDate[d].count += 1;
+      if (item.correct) {
+        if (item.level === 1) byDate[d].easy += 1;
+        else if (item.level === 2) byDate[d].med += 1;
+        else if (item.level === 3) byDate[d].hard += 1;
+      }
+
+      var t = item.topic || 'Allgemein';
+      if (!byCat[t]) {
+        byCat[t] = { topic: t, total: 0, ok: 0, err: 0, secSum: 0 };
+      }
+      byCat[t].total += 1;
+      byCat[t].secSum += Number(item.duration_sec) || 0;
+      if (item.correct) byCat[t].ok += 1;
+      else byCat[t].err += 1;
+    }
+
+    var dates = Object.keys(byDate).sort().reverse().slice(0, 14);
+    var daily = dates.map(function (key) {
+      var x = byDate[key];
+      return {
+        date: x.date,
+        mins: Math.round((x.secSum / 60) * 10) / 10,
+        easy: x.easy,
+        med: x.med,
+        hard: x.hard,
+        avg_sec: x.count > 0 ? Math.round((x.secSum / x.count) * 10) / 10 : 0
+      };
+    });
+
+    var categories = Object.keys(byCat).map(function (k) {
+      var c = byCat[k];
+      var errRate = c.total > 0 ? Math.round((c.err / c.total) * 100) : 0;
+      return {
+        topic: c.topic,
+        total: c.total,
+        ok: c.ok,
+        err: c.err,
+        err_rate: errRate,
+        avg_sec: c.total > 0 ? Math.round((c.secSum / c.total) * 10) / 10 : 0
+      };
+    }).sort(function (a, b) {
+      if (b.err !== a.err) return b.err - a.err;
+      return b.total - a.total;
+    });
+
+    return { daily: daily, categories: categories };
+  }
+
+
+  var level = 1, streakGood = 0, streakSlow = 0, currentTask = null, startTime = 0, timerInterval = null, waitingNext = false;
+  var inp1 = document.getElementById('answer-input'), inp2 = document.getElementById('answer-input2'), lastInput = inp1;
+
+  window.switchTab = function (tab, el) {
+    var tabs = document.querySelectorAll('.tab');
+    for (var i = 0; i < tabs.length; i++) tabs[i].classList.remove('active');
+    if (el) el.classList.add('active');
+    ['train', 'dash', 'custom'].forEach(function (n) {
+      document.getElementById('view-' + n).style.display = n === tab ? 'block' : 'none';
+    });
+    if (tab === 'dash') window.loadStats();
+    if (tab === 'custom') renderCustom();
+  };
+
+  window.addChar = function (c) {
+    if (waitingNext || !currentTask) return;
+    var el = lastInput, s = el.selectionStart == null ? el.value.length : el.selectionStart;
+    var e = el.selectionEnd == null ? s : el.selectionEnd;
+    el.value = el.value.slice(0, s) + c + el.value.slice(e);
+    el.focus();
+    try { el.setSelectionRange(s + c.length, s + c.length); } catch (x) {}
+  };
+
+  function updateBadge() {
+    var b = document.getElementById('level-badge');
+    b.className = 'badge lvl-' + level;
+    b.innerText = level === 1 ? 'Stufe 1: Leicht' : (level === 2 ? 'Stufe 2: Mittel' : 'Stufe 3: Schwer');
+  }
+
+  window.loadNextTask = function () {
+    waitingNext = false;
+    currentTask = null;
+    inp1.value = ''; inp2.value = '';
+    inp1.readOnly = false; inp2.readOnly = false;
+    document.getElementById('feedback-area').innerHTML = '';
+    document.getElementById('question').innerText = '...';
+    document.getElementById('submit-btn').innerText = 'Prüfen ✓';
+    updateBadge();
+
+    currentTask = generateTask(level);
+    inp2.style.display = currentTask.fields === 2 ? 'block' : 'none';
+    inp1.placeholder = currentTask.fields === 2 ? '1. Lücke' : 'Antwort';
+    document.getElementById('topic-label').innerText = currentTask.topic + ' (Ziel: <' + currentTask.target_sec + 's)';
+    document.getElementById('question').innerText = currentTask.question;
+
+    document.getElementById('chars').style.display = currentTask.de ? 'none' : 'flex';
+    document.getElementById('chars-de').style.display = currentTask.de ? 'flex' : 'none';
+
+    startTime = Date.now();
+    clearInterval(timerInterval);
+    timerInterval = setInterval(function () {
+      document.getElementById('timer').innerText = ((Date.now() - startTime) / 1000).toFixed(1);
+    }, 100);
+    lastInput = inp1;
+    try { inp1.focus(); } catch (e) {}
+  };
+
+  window.checkAnswer = function () {
+    if (waitingNext) { window.loadNextTask(); return; }
+    if (!currentTask) return;
+    var r1 = inp1.value.trim(), r2 = inp2.value.trim();
+    if (!r1 || (currentTask.fields === 2 && !r2)) return;
+
+    clearInterval(timerInterval);
+    var duration = (Date.now() - startTime) / 1000;
+    var chk = currentTask.de ? okDe : ok;
+    var isCorrect = chk(r1, currentTask.answers[0]) && (currentTask.fields < 2 || chk(r2, currentTask.answers[1]));
+
+    saveLog({ date: new Date().toISOString().split('T')[0], level: level, topic: currentTask.topic, duration_sec: duration, correct: isCorrect ? 1 : 0 });
+    window.updateTodayBar();
+
+    var note = '', tgt = currentTask.target_sec;
+    if (isCorrect && duration <= tgt) {
+      streakGood++; streakSlow = 0;
+      if (streakGood >= 3 && level < 3) { level++; streakGood = 0; note = '\n🚀 Starkes Tempo! Nächste Aufgabe eine Stufe höher.'; }
+    } else if (!isCorrect || duration > tgt * 1.4) {
+      streakSlow++; streakGood = 0;
+      if (streakSlow >= 2 && level > 1) { level--; streakSlow = 0; note = '\n💡 Wir schalten einen Gang runter für schnellen Flow.'; }
+    } else { streakGood = 0; streakSlow = 0; }
+
+    var fb = document.getElementById('feedback-area');
+    if (isCorrect) {
+      fb.innerHTML = '<div class="feedback fb-ok"><strong>✅ Richtig!</strong> (' + duration.toFixed(1) + 's)' + esc(note) + '</div>';
+    } else {
+      fb.innerHTML = '<div class="feedback fb-err"><strong>❌ Leider falsch</strong>\nRichtig wäre: <strong>' + esc(currentTask.solution) +
+        '</strong>\n\n<strong>Erklärung:</strong>\n' + esc(currentTask.steps) + esc(note) + '</div>';
+    }
+    waitingNext = true;
+    inp1.readOnly = true; inp2.readOnly = true;
+    document.getElementById('submit-btn').innerText = 'Nächste Aufgabe ➔';
+  };
+
+  window.updateTodayBar = function () {
+    var payload = computeStats();
+    var data = payload.daily || [];
+    var today = new Date().toISOString().split('T')[0];
+    var mins = 0;
+    for (var i = 0; i < data.length; i++) {
+      if (data[i].date === today) { mins = data[i].mins; break; }
+    }
+    document.getElementById('today-mins').innerText = mins;
+    document.getElementById('goal-bar').style.width = Math.min(100, (mins / 15) * 100) + '%';
+  };
+
+  window.loadStats = function () {
+    var payload = computeStats();
+    var daily = payload.daily || [];
+    var categories = payload.categories || [];
+
+    var tbody = document.getElementById('stats-body');
+    var html = '';
+    for (var i = 0; i < daily.length; i++) {
+      var r = daily[i];
+      html += '<tr><td>' + r.date.slice(5) + '</td><td><strong>' + r.mins + '</strong></td>' +
+              '<td>' + r.easy + '</td><td>' + r.med + '</td><td>' + r.hard + '</td><td>' + r.avg_sec + 's</td></tr>';
+    }
+    tbody.innerHTML = html || '<tr><td colspan="6" style="color:#94a3b8">Noch keine Daten</td></tr>';
+
+    var catBody = document.getElementById('cat-stats-body');
+    var catHtml = '';
+    for (var j = 0; j < categories.length; j++) {
+      var c = categories[j];
+      var errColor = c.err_rate >= 40 ? '#f87171' : (c.err_rate > 0 ? '#fbbf24' : '#4ade80');
+      catHtml += '<tr>' +
+        '<td style="text-align:left"><strong>' + c.topic + '</strong></td>' +
+        '<td>' + c.total + ' <span style="color:#94a3b8">(' + c.ok + '✓)</span></td>' +
+        '<td>' + c.avg_sec + 's</td>' +
+        '<td style="color:' + errColor + ';font-weight:600">' + c.err + ' (' + c.err_rate + '%)</td>' +
+        '</tr>';
+    }
+    catBody.innerHTML = catHtml || '<tr><td colspan="4" style="color:#94a3b8">Noch keine Aufgaben gelöst</td></tr>';
+  };
+
+  window.exportLogs = function () {
+    var blob = new Blob([JSON.stringify(getLogs(), null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'franzoesisch-verlauf.json';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+
+  window.resetLogs = function () {
+    if (!confirm('Gesamten lokalen Lernverlauf wirklich löschen?')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    window.updateTodayBar();
+    window.loadStats();
+  };
+
+
+  [inp1, inp2].forEach(function (el) {
+    el.addEventListener('focus', function () { lastInput = el; });
+    el.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      if (el === inp1 && !waitingNext && currentTask && currentTask.fields === 2 && !inp2.value) { inp2.focus(); return; }
+      window.checkAnswer();
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    var t = e.target.tagName;
+    if (e.key === 'Enter' && waitingNext && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'BUTTON') window.loadNextTask();
+  });
+
+  function mkChars(id, list) {
+    var box = document.getElementById(id);
+    list.split(' ').forEach(function (c) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chr'; b.textContent = c;
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+      b.addEventListener('click', function () { window.addChar(c); });
+      box.appendChild(b);
+    });
+  }
+  mkChars('chars', "é è ê à â ç î ï ô û œ '");
+  mkChars('chars-de', 'ä ö ü ß');
+
+  window.updateTodayBar();
+  window.loadNextTask();
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>
