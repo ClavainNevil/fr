@@ -8,7 +8,7 @@ Fortschritt und eigene Einträge werden nur lokal auf dem Gerät gespeichert (`l
 
 ## App öffnen
 
-`https://clavainnevil.github.io/franzoesisch/`
+`https://clavainnevil.github.io/fr/`
 
 ## Auf dem iPhone installieren
 
